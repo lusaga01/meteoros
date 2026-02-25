@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorador de Meteoros</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0288d1; --light-blue: #e3f2fd; --accent: #ffb300;
+            --text: #263238; --white: #ffffff; --danger: #e74c3c;
+        }
+
+        body {
+            margin: 0; font-family: 'Poppins', sans-serif;
+            background-color: var(--light-blue); color: var(--text);
+            display: flex; justify-content: center; align-items: center; 
+            height: 100vh; overflow: hidden; /* Evita el scroll en toda la pantalla */
+        }
+
+        .container {
+            width: 95%; max-width: 850px; height: 90vh; /* Altura controlada */
+            background: var(--white); border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+
+        header {
+            background: var(--primary); padding: 12px 25px; color: white;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        header h1 { margin: 0; font-size: 1.3rem; font-weight: 800; }
+        .score-pill { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 50px; border: 1.5px solid white; font-size: 0.9rem; font-weight: bold; }
+
+        /* IMAGEN AJUSTADA PARA NO TAPAR OPCIONES */
+        .image-stage {
+            flex: 1; /* Ocupa el espacio sobrante */
+            background: #fdfdfd; position: relative;
+            display: flex; justify-content: center; align-items: center;
+            overflow: hidden; border-bottom: 2px solid #f0f0f0;
+        }
+
+        #meteor-img { 
+            max-width: 100%; max-height: 100%; 
+            object-fit: contain; /* Asegura que la foto no se corte */
+        }
+
+        .badge { 
+            position: absolute; top: 10px; left: 10px; 
+            background: var(--accent); padding: 4px 12px; 
+            border-radius: 6px; font-weight: 700; font-size: 0.75rem; 
+        }
+
+        .content { 
+            padding: 15px 25px; text-align: center; 
+            background: var(--white);
+        }
+
+        .question-text { font-size: 1.1rem; margin-bottom: 12px; color: var(--primary); font-weight: 600; }
+        
+        /* CUADRÍCULA DE BOTONES COMPACTA */
+        .options-grid { 
+            display: grid; grid-template-columns: repeat(2, 1fr); 
+            gap: 8px; max-width: 600px; margin: 0 auto;
+        }
+
+        .btn-opt {
+            background: var(--white); border: 2px solid var(--light-blue);
+            padding: 10px; font-size: 0.95rem; border-radius: 10px; 
+            cursor: pointer; transition: 0.2s; font-family: 'Poppins', sans-serif;
+            color: var(--text); font-weight: 500;
+        }
+        .btn-opt:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* PANTALLA DE DIPLOMA */
+        #final-screen { display: none; padding: 20px; text-align: center; height: 100%; overflow-y: auto; }
+        .cert-card { border-radius: 15px; padding: 25px; border: 6px solid #ddd; }
+        .cert-bad { border-color: var(--danger); background: #fff5f5; }
+        .cert-good { border-color: var(--primary); background: #f0faff; }
+        .cert-pro { border-color: #c0c0c0; background: #f8f9fa; }
+        .cert-perfect { border-color: #ffd700; background: #fffdf0; }
+        
+        .cert-title { font-size: 1.6rem; font-weight: 800; margin: 8px 0; }
+        .cert-icon { font-size: 3.5rem; margin: 5px 0; }
+
+        @media (max-width: 500px) {
+            .options-grid { grid-template-columns: 1fr; }
+            header h1 { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="game-ui" style="display: flex; flex-direction: column; height: 100%;">
+        <header>
+            <h1>EXPLORADOR DE <span style="color:var(--accent)">METEOROS</span></h1>
+            <div class="score-pill">ACIERTOS: <span id="score-now">0</span> / 20</div>
+        </header>
+        
+        <div class="image-stage">
+            <div class="badge" id="cat-badge">CATEGORÍA</div>
+            <img id="meteor-img" src="" alt="Imagen del meteoro">
+        </div>
+
+        <div class="content">
+            <div class="question-text">¿Qué meteoro aparece en la foto?</div>
+            <div class="options-grid" id="options-box"></div>
+        </div>
+    </div>
+
+    <div id="final-screen">
+        <div id="certificate-div" class="cert-card">
+            <p id="cert-rank-text" style="font-weight: bold; font-size: 0.8rem; letter-spacing: 1px;"></p>
+            <h2 id="cert-title-text" class="cert-title"></h2>
+            <div id="cert-icon-div" class="cert-icon"></div>
+            <p id="cert-desc" style="font-size: 0.95rem; margin-bottom: 10px;"></p>
+            <h3 style="font-size: 1.2rem;">PUNTUACIÓN: <span id="final-score"></span></h3>
+            <button onclick="location.reload()" style="padding: 10px 25px; cursor:pointer; background:var(--primary); color:white; border:none; border-radius:8px; font-weight:bold;">VOLVER A INTENTAR</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // 5 HIDROMETEOROS
+        { cat: "HIDROMETEORO", img: "lluvia.jpg", opts: ["Lluvia", "Llovizna", "Nieve", "Cinarra"], ans: 0 },
+        { cat: "HIDROMETEORO", img: "nieve.jpg", opts: ["Granizo", "Cinarra", "Nieve", "Escarcha"], ans: 2 },
+        { cat: "HIDROMETEORO", img: "granizo.jpg", opts: ["Lluvia", "Granizo", "Nieve", "Hielo"], ans: 1 },
+        { cat: "HIDROMETEORO", img: "niebla.jpg", opts: ["Bruma", "Calima", "Niebla", "Humo"], ans: 2 },
+        { cat: "HIDROMETEORO", img: "cinarra.jpg", opts: ["Graupel", "Cinarra", "Lluvia", "Granizo"], ans: 1 },
+        // 5 LITOMETEOROS
+        { cat: "LITOMETEORO", img: "calima.jpg", opts: ["Humo", "Calima", "Polvo", "Bruma"], ans: 1 },
+        { cat: "LITOMETEORO", img: "humo.jpg", opts: ["Niebla", "Smog", "Humo", "Polvo"], ans: 2 },
+        { cat: "LITOMETEORO", img: "tolvanera.jpg", opts: ["Tornado", "Remolino", "Tolvanera", "Viento"], ans: 2 },
+        { cat: "LITOMETEORO", img: "polvo.jpg", opts: ["Calima de polvo", "Niebla", "Bruma", "Nieve"], ans: 0 },
+        { cat: "LITOMETEORO", img: "tempestad.jpg", opts: ["Lluvia", "Tempestad de arena", "Tolvanera", "Calima"], ans: 1 },
+        // 5 FOTOMETEOROS
+        { cat: "FOTOMETEORO", img: "arcoiris.jpg", opts: ["Halo", "Corona", "Arco Iris", "Gloria"], ans: 2 },
+        { cat: "FOTOMETEORO", img: "halo.jpg", opts: ["Halo Solar", "Parhelio", "Gloria", "Irisación"], ans: 0 },
+        { cat: "FOTOMETEORO", img: "irisacion.jpg", opts: ["Espejismo", "Parhelio", "Irisación", "Gloria"], ans: 2 },
+        { cat: "FOTOMETEORO", img: "gloria.jpg", opts: ["Arco Iris", "Corona", "Gloria", "Halo"], ans: 2 },
+        { cat: "FOTOMETEORO", img: "corona.jpg", opts: ["Halo", "Corona", "Gloria", "Irisación"], ans: 1 },
+        // 5 ELECTROMETEOROS
+        { cat: "ELECTROMETEORO", img: "relampago.jpg", opts: ["Trueno", "Rayo", "Relámpago", "Centella"], ans: 2 },
+        { cat: "ELECTROMETEORO", img: "aurora.jpg", opts: ["Halo", "Aurora Polar", "Corona", "Relámpago"], ans: 1 },
+        { cat: "ELECTROMETEORO", img: "santelmo.jpg", opts: ["Fuego de San Telmo", "Rayo", "Trueno", "Aurora"], ans: 0 },
+        { cat: "ELECTROMETEORO", img: "tormenta.jpg", opts: ["Viento", "Tormenta", "Trueno", "Lluvia"], ans: 1 },
+        { cat: "ELECTROMETEORO", img: "espejismo.jpg", opts: ["no es un meteoro", "Gusnado", "Espejismo", "Tormenta"], ans: 2 }
+    ];
+
+    let current = 0; let score = 0;
+
+    function load() {
+        const q = questions[current];
+        document.getElementById("cat-badge").innerText = q.cat;
+        document.getElementById("meteor-img").src = q.img;
+        const box = document.getElementById("options-box");
+        box.innerHTML = "";
+        q.opts.forEach((opt, i) => {
+            const btn = document.createElement("button");
+            btn.className = "btn-opt"; btn.innerText = opt;
+            btn.onclick = () => {
+                if(i === q.ans) score++;
+                document.getElementById("score-now").innerText = score;
+                current++;
+                if(current < questions.length) load(); else finish();
+            };
+            box.appendChild(btn);
+        });
+    }
+
+    function finish() {
+        document.getElementById("game-ui").style.display = "none";
+        document.getElementById("final-screen").style.display = "block";
+        const div = document.getElementById("certificate-div");
+        const title = document.getElementById("cert-title-text");
+        const icon = document.getElementById("cert-icon-div");
+        const desc = document.getElementById("cert-desc");
+        const rank = document.getElementById("cert-rank-text");
+
+        document.getElementById("final-score").innerText = score + " / 20";
+
+        if(score >= 19) {
+            div.className = "cert-card cert-perfect"; rank.innerText = "Maestro Supremo";
+            title.innerText = "DIPLOMA DE HONOR"; icon.innerText = "🏆";
+            desc.innerText = "¡Nivel leyenda! Dominas el Atlas perfectamente.";
+        } else if(score >= 15) {
+            div.className = "cert-card cert-pro"; rank.innerText = "Experto Avanzado";
+            title.innerText = "DIPLOMA DE EXCELENCIA"; icon.innerText = "🥇";
+            desc.innerText = "¡Muy bien! Eres un gran observador del cielo.";
+        } else if(score >= 10) {
+            div.className = "cert-card cert-good"; rank.innerText = "Observador Novel";
+            title.innerText = "DIPLOMA DE APROBADO"; icon.innerText = "🥈";
+            desc.innerText = "Buen trabajo, has superado el test con éxito.";
+        } else {
+            div.className = "cert-card cert-bad"; rank.innerText = "Aprendiz en Alerta";
+            title.innerText = "CERTIFICADO DE REFUERZO"; icon.innerText = "⚠️";
+            desc.innerText = "Necesitas repasar el Atlas. ¡Vuelve a intentarlo!";
+        }
+    }
+    load();
+</script>
+</body>
+</html>
